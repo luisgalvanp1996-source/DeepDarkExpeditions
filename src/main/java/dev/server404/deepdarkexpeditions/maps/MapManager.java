@@ -1,9 +1,8 @@
+package dev.server404.deepdarkexpeditions.maps;
 
-package dev.server404.deepdarkexpeditions;
-
+import dev.server404.deepdarkexpeditions.DeepDarkExpeditions;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
-
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;

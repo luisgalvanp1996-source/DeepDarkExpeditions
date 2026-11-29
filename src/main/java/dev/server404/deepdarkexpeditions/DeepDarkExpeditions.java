@@ -1,5 +1,11 @@
 package dev.server404.deepdarkexpeditions;
 
+import dev.server404.deepdarkexpeditions.config.ConfigManager;
+import dev.server404.deepdarkexpeditions.expedition.ExpeditionManager;
+import dev.server404.deepdarkexpeditions.maps.MapManager;
+import dev.server404.deepdarkexpeditions.portals.PortalManager;
+import dev.server404.deepdarkexpeditions.worlds.WorldManager;
+
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -10,6 +16,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.util.List;
 
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 public final class DeepDarkExpeditions extends JavaPlugin {
 
     private ConfigManager configManager;
@@ -220,7 +228,7 @@ public final class DeepDarkExpeditions extends JavaPlugin {
                             + " §8| " + statusText
             );
 
-            World world = Bukkit.getWorld(name);
+            World world = worldManager.getLoadedWorld(name);
 
             if (world != null) {
                 sender.sendMessage(
@@ -262,6 +270,8 @@ public final class DeepDarkExpeditions extends JavaPlugin {
             case "load" -> loadManagedWorld(sender, worldName);
 
             case "unload" -> unloadManagedWorld(sender, worldName);
+
+            case "tp" -> teleportToManagedWorld(sender, worldName);
 
             default -> sendWorldHelp(sender);
         }
@@ -310,7 +320,7 @@ public final class DeepDarkExpeditions extends JavaPlugin {
             String worldName
     ) {
 
-        World existing = Bukkit.getWorld(worldName);
+        World existing = worldManager.getLoadedWorld(worldName);
 
         if (existing != null) {
             sender.sendMessage(
@@ -335,48 +345,139 @@ public final class DeepDarkExpeditions extends JavaPlugin {
     /**
      * Descargar un mundo de forma segura.
      */
-    private void unloadManagedWorld(
-            CommandSender sender,
-            String worldName
-    ) {
 
-        String active = worldManager.getActiveWorldName();
+private void unloadManagedWorld(
+        CommandSender sender,
+        String worldName
+) {
 
-        if (worldName.equals(active)) {
+    String active = worldManager.getActiveWorldName();
+
+    if (worldName.equals(active)) {
+        sender.sendMessage(
+                "§cNo puedes descargar el mundo activo."
+        );
+        return;
+    }
+
+    World world = worldManager.getLoadedWorld(worldName);
+
+    if (world == null) {
+        sender.sendMessage(
+                "§eEl mundo no está cargado: " + worldName
+        );
+        return;
+    }
+
+    int playerCount = world.getPlayers().size();
+
+    if (playerCount > 0) {
+        sender.sendMessage(
+                "§cNo se puede descargar " + worldName
+                        + ": hay " + playerCount
+                        + " jugador(es) dentro."
+        );
+        return;
+    }
+
+    boolean success = worldManager.unloadWorld(worldName, true);
+
+    if (success) {
+        sender.sendMessage(
+                "§aMundo descargado correctamente: §f" + worldName
+        );
+    } else {
+        sender.sendMessage(
+                "§cNo se pudo descargar el mundo: " + worldName
+        );
+    }
+}
+
+
+
+/**
+ * Teletransportar a un administrador a un mundo administrado.
+ */
+private void teleportToManagedWorld(
+        CommandSender sender,
+        String worldName
+) {
+
+    // Este comando solo puede ejecutarlo un jugador.
+    if (!(sender instanceof Player player)) {
+        sender.sendMessage(
+                "§cEste comando solo puede utilizarse dentro del juego."
+        );
+        return;
+    }
+
+    World world = worldManager.getLoadedWorld(worldName);
+
+    // Si no está cargado, comprobar si existe y cargarlo.
+    if (world == null) {
+
+        WorldManager.WorldStatus status =
+                worldManager.getWorldStatus(worldName);
+
+        if (status == WorldManager.WorldStatus.NOT_FOUND) {
             sender.sendMessage(
-                    "§cNo puedes descargar el mundo activo."
+                    "§cEl mundo no existe. Créalo primero con:"
+            );
+            sender.sendMessage(
+                    "§e/dde world create " + worldName
             );
             return;
         }
 
-        World world = Bukkit.getWorld(worldName);
+        if (status != WorldManager.WorldStatus.AVAILABLE) {
+            sender.sendMessage(
+                    "§cNo se puede acceder al mundo. Estado: "
+                            + status
+            );
+            return;
+        }
+
+        sender.sendMessage(
+                "§eCargando mundo: §f" + worldName
+        );
+
+        world = worldManager.loadExistingWorld(worldName);
 
         if (world == null) {
             sender.sendMessage(
-                    "§eEl mundo no está cargado: " + worldName
+                    "§cNo se pudo cargar el mundo: " + worldName
             );
             return;
-        }
-
-        if (!world.getPlayers().isEmpty()) {
-            sender.sendMessage(
-                    "§cNo se puede descargar el mundo: todavía tiene jugadores."
-            );
-            return;
-        }
-
-        boolean success = worldManager.unloadWorld(worldName, true);
-
-        if (success) {
-            sender.sendMessage(
-                    "§aMundo descargado correctamente: §f" + worldName
-            );
-        } else {
-            sender.sendMessage(
-                    "§cNo se pudo descargar el mundo: " + worldName
-            );
         }
     }
+
+    // Obtener o preparar una ubicación segura.
+    Location destination =
+            worldManager.getOrCreateSafeAdminSpawn(world);
+
+    if (destination == null) {
+        sender.sendMessage(
+                "§cNo se encontró una ubicación segura en "
+                        + worldName
+        );
+        return;
+    }
+
+    // Ejecutar teletransporte.
+    boolean success = player.teleport(destination);
+
+    if (success) {
+        sender.sendMessage(
+                "§8[§5DeepDark§8] §aTeletransportado a: §f"
+                        + worldName
+        );
+    } else {
+        sender.sendMessage(
+                "§cNo se pudo completar el teletransporte."
+        );
+    }
+}
+
 
     /**
      * Procesar una transición manual de estado.
@@ -462,5 +563,6 @@ public final class DeepDarkExpeditions extends JavaPlugin {
         sender.sendMessage("§d/dde world create <nombre> §7- Crear mundo");
         sender.sendMessage("§d/dde world load <nombre> §7- Cargar mundo");
         sender.sendMessage("§d/dde world unload <nombre> §7- Descargar mundo");
+        sender.sendMessage("§d/dde world tp <nombre> §7- Ir a un mundo");
     }
 }

@@ -1,6 +1,6 @@
+package dev.server404.deepdarkexpeditions.config;
 
-package dev.server404.deepdarkexpeditions;
-
+import dev.server404.deepdarkexpeditions.DeepDarkExpeditions;
 import org.bukkit.configuration.file.FileConfiguration;
 
 public final class ConfigManager {

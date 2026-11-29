@@ -1,5 +1,6 @@
-package dev.server404.deepdarkexpeditions; 
+package dev.server404.deepdarkexpeditions.expedition;
 
+import dev.server404.deepdarkexpeditions.DeepDarkExpeditions;
 import java.util.EnumSet;
 import java.util.Set;
 

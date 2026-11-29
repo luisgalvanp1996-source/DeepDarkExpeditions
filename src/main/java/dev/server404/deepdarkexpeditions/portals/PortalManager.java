@@ -1,6 +1,7 @@
+package dev.server404.deepdarkexpeditions.portals;
 
-package dev.server404.deepdarkexpeditions;
-
+import dev.server404.deepdarkexpeditions.DeepDarkExpeditions;
+import dev.server404.deepdarkexpeditions.expedition.ExpeditionManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -12,7 +13,6 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

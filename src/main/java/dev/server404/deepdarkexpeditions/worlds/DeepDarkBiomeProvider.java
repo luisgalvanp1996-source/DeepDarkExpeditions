@@ -1,10 +1,8 @@
-
-package dev.server404.deepdarkexpeditions;
+package dev.server404.deepdarkexpeditions.worlds;
 
 import org.bukkit.block.Biome;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.WorldInfo;
-
 import java.util.List;
 
 public final class DeepDarkBiomeProvider extends BiomeProvider {

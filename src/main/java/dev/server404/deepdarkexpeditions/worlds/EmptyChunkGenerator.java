@@ -1,5 +1,4 @@
-
-package dev.server404.deepdarkexpeditions;
+package dev.server404.deepdarkexpeditions.worlds;
 
 import org.bukkit.generator.ChunkGenerator;
 
