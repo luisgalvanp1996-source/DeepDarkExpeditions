@@ -3,8 +3,10 @@ package dev.server404.deepdarkexpeditions;
 import dev.server404.deepdarkexpeditions.config.ConfigManager;
 import dev.server404.deepdarkexpeditions.expedition.ExpeditionManager;
 import dev.server404.deepdarkexpeditions.maps.MapManager;
+import dev.server404.deepdarkexpeditions.maps.MapSelectionManager;
 import dev.server404.deepdarkexpeditions.portals.PortalManager;
 import dev.server404.deepdarkexpeditions.worlds.WorldManager;
+
 
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -25,6 +27,7 @@ public final class DeepDarkExpeditions extends JavaPlugin {
     private ExpeditionManager expeditionManager;
     private PortalManager portalManager;
     private MapManager mapManager;
+    private MapSelectionManager mapSelectionManager;
 
     private static final List<String> DEPENDENCIES = List.of(
             "Denizen",
@@ -48,6 +51,8 @@ public final class DeepDarkExpeditions extends JavaPlugin {
 
         mapManager = new MapManager(this);
         mapManager.load();
+
+        mapSelectionManager = new MapSelectionManager(this, mapManager);
 
         worldManager = new WorldManager(this);
         worldManager.detectWorlds();
@@ -150,6 +155,8 @@ public final class DeepDarkExpeditions extends JavaPlugin {
             case "worlds" -> handleWorlds(sender);
 
             case "world" -> handleWorldCommand(sender, args);
+
+            case "map" -> handleMapCommand(sender, args);
 
             default -> sendHelp(sender);
         }
@@ -525,6 +532,142 @@ private void teleportToManagedWorld(
         }
     }
 
+
+/**
+ * Procesar comandos de selección de mapas.
+ */
+private void handleMapCommand(CommandSender sender, String[] args) {
+
+    if (!checkAdminPermission(sender)) {
+        return;
+    }
+
+    if (args.length < 2) {
+        sendMapHelp(sender);
+        return;
+    }
+
+    switch (args[1].toLowerCase()) {
+
+        case "select" -> {
+
+            MapManager.MapDefinition selected =
+                    mapSelectionManager.selectNextMap();
+
+            if (selected == null) {
+                sender.sendMessage(
+                        "§cNo se pudo seleccionar un mapa."
+                );
+                return;
+            }
+
+            sender.sendMessage(
+                    "§aMapa seleccionado: §f" + selected.id()
+            );
+
+            sender.sendMessage(
+                    "§7Nombre: §f" + selected.displayName()
+            );
+        }
+
+        case "selected" -> {
+
+            MapManager.MapDefinition selected =
+                    mapSelectionManager.getSelectedMap();
+
+            if (selected == null) {
+                sender.sendMessage(
+                        "§eNo hay ningún mapa seleccionado."
+                );
+                return;
+            }
+
+            sender.sendMessage(
+                    "§aMapa pendiente: §f" + selected.id()
+            );
+
+            sender.sendMessage(
+                    "§7Nombre: §f" + selected.displayName()
+            );
+        }
+
+        case "confirm" -> {
+
+    MapManager.MapDefinition selected =
+            mapSelectionManager.getSelectedMap();
+
+    if (selected == null) {
+        sender.sendMessage(
+                "§eNo hay ningún mapa seleccionado para confirmar."
+        );
+        return;
+    }
+
+    String confirmedId = selected.id();
+
+    if (!mapSelectionManager.confirmActivation()) {
+        sender.sendMessage(
+                "§cNo se pudo confirmar la activación."
+        );
+        return;
+    }
+
+    sender.sendMessage(
+            "§aActivación simulada correctamente."
+    );
+
+    sender.sendMessage(
+            "§7Mapa registrado como anterior: §f" + confirmedId
+    );
+}
+
+        case "cancel" -> {
+
+            if (!mapSelectionManager.hasSelectedMap()) {
+                sender.sendMessage(
+                        "§eNo hay ninguna selección pendiente."
+                );
+                return;
+            }
+
+            mapSelectionManager.cancelSelection();
+
+            sender.sendMessage(
+                    "§aSelección cancelada correctamente."
+            );
+        }
+
+        default -> sendMapHelp(sender);
+    }
+}
+
+/**
+ * Mostrar ayuda de selección de mapas.
+ */
+private void sendMapHelp(CommandSender sender) {
+
+    sender.sendMessage(
+            "§8[§5DeepDark§8] §fSelección de mapas:"
+    );
+
+    sender.sendMessage(
+            "§d/dde map select §7- Seleccionar mapa"
+    );
+
+    sender.sendMessage(
+            "§d/dde map selected §7- Mostrar selección pendiente"
+    );
+
+    sender.sendMessage(
+            "§d/dde map cancel §7- Cancelar selección"
+    );
+
+    sender.sendMessage(
+        "§d/dde map confirm §7- Simular activación del mapa"
+    );
+}
+
+
     /**
      * Comprobar permiso administrativo.
      */
@@ -551,6 +694,7 @@ private void teleportToManagedWorld(
         sender.sendMessage("§d/dde transition <estado> §7- Cambiar estado");
         sender.sendMessage("§d/dde worlds §7- Mostrar mundos administrados");
         sender.sendMessage("§d/dde world §7- Administración de mundos");
+        sender.sendMessage("§d/dde map §7- Selección de mapas");
     }
 
     /**
